@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git -C \"c:/Users/Ned/Documents/Projects/GoodbyeJC2\" rm -r --cached node_modules dist)",
+      "Bash(git -C \"c:/Users/Ned/Documents/Projects/GoodbyeJC2\" add .gitignore)",
+      "Bash(git -C \"c:/Users/Ned/Documents/Projects/GoodbyeJC2\" status --short)",
+      "Bash(git -C \"c:/Users/Ned/Documents/Projects/GoodbyeJC2\" add -A)",
+      "Bash(git -C c:/Users/Ned/Documents/Projects/GoodbyeJC2 commit -m ' *)"
+    ]
+  }
+}
