@@ -6,7 +6,9 @@ export default function PhotoUpload({ closed }) {
   const [preview, setPreview] = useState(null)
   const [uploaderName, setUploaderName] = useState('')
   const [caption, setCaption] = useState('')
+  const [isPrivate, setIsPrivate] = useState(false)
   const [consent, setConsent] = useState(false)
+  const [noWorkInfo, setNoWorkInfo] = useState(false)
   const [error, setError] = useState('')
   const [uploading, setUploading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -28,8 +30,7 @@ export default function PhotoUpload({ closed }) {
   const onDrop = (e) => {
     e.preventDefault()
     setDragging(false)
-    const f = e.dataTransfer.files[0]
-    handleFile(f)
+    handleFile(e.dataTransfer.files[0])
   }
 
   const handleSubmit = async (e) => {
@@ -38,6 +39,7 @@ export default function PhotoUpload({ closed }) {
     if (!file) { setError('Please choose a photo.'); return }
     if (!uploaderName.trim()) { setError('Please enter your name.'); return }
     if (!consent) { setError('Please confirm you have the right to share this photo.'); return }
+    if (!noWorkInfo) { setError('Please confirm your photo contains no work-related information.'); return }
 
     setUploading(true)
     const ext = file.name.split('.').pop()
@@ -60,6 +62,7 @@ export default function PhotoUpload({ closed }) {
       uploader_name: uploaderName.trim(),
       image_url: imageUrl,
       caption: caption.trim() || null,
+      is_private: isPrivate,
     })
 
     setUploading(false)
@@ -89,6 +92,12 @@ export default function PhotoUpload({ closed }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <div className="bg-amber-50 border border-amber-200 rounded px-3 py-2">
+        <p className="font-body text-xs text-amber-800">
+          Please share personal photos only — do not include any work-related information, documents, or confidential content.
+        </p>
+      </div>
+
       <div
         role="button"
         tabIndex={0}
@@ -133,7 +142,7 @@ export default function PhotoUpload({ closed }) {
           value={uploaderName}
           onChange={(e) => setUploaderName(e.target.value)}
           className="w-full border border-navy/20 rounded px-3 py-2 font-body text-ink focus:outline-none focus:ring-2 focus:ring-navy"
-          placeholder="e.g. Sarah"
+          placeholder="e.g. Sarah Jones"
         />
       </div>
 
@@ -150,6 +159,32 @@ export default function PhotoUpload({ closed }) {
         />
       </div>
 
+      <div>
+        <p className="font-body text-sm font-medium text-ink mb-2">Visibility</p>
+        <p className="font-body text-xs text-ink/50 mb-2">
+          Choose Public (everyone sees) or Private (only John sees).
+        </p>
+        <div className="flex gap-3">
+          {['public', 'private'].map((opt) => {
+            const selected = isPrivate === (opt === 'private')
+            return (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => setIsPrivate(opt === 'private')}
+                className={`flex-1 font-display text-xs uppercase tracking-wider py-2 rounded border-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy ${
+                  selected
+                    ? 'bg-navy text-white border-navy'
+                    : 'bg-white text-navy border-navy/30 hover:border-navy'
+                }`}
+              >
+                {opt === 'public' ? '🌍 Public' : '🔒 Private'}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
       <label className="flex items-start gap-3 cursor-pointer">
         <input
           type="checkbox"
@@ -159,6 +194,18 @@ export default function PhotoUpload({ closed }) {
         />
         <span className="font-body text-sm text-ink/70">
           I have the right to share this photo.
+        </span>
+      </label>
+
+      <label className="flex items-start gap-3 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={noWorkInfo}
+          onChange={(e) => setNoWorkInfo(e.target.checked)}
+          className="mt-0.5 accent-navy h-4 w-4 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy"
+        />
+        <span className="font-body text-sm text-ink/70">
+          This photo contains no work-related information or confidential details.
         </span>
       </label>
 

@@ -10,8 +10,6 @@ export default function MessageWall() {
   const [total, setTotal] = useState(0)
   const [showing, setShowing] = useState(PAGE_SIZE)
   const [sort, setSort] = useState('newest')
-  const [teamFilter, setTeamFilter] = useState('all')
-  const [teams, setTeams] = useState([])
   const [loading, setLoading] = useState(true)
 
   const fetchMessages = useCallback(async () => {
@@ -19,10 +17,6 @@ export default function MessageWall() {
     let query = supabase
       .from('messages_public_feed')
       .select('*', { count: 'exact' })
-
-    if (teamFilter !== 'all') {
-      query = query.eq('team_relationship', teamFilter)
-    }
 
     if (sort === 'newest') {
       query = query.order('created_at', { ascending: false })
@@ -44,25 +38,11 @@ export default function MessageWall() {
     }
     setMessages(sorted)
     setLoading(false)
-  }, [sort, teamFilter])
-
-  const fetchTeams = useCallback(async () => {
-    const { data } = await supabase
-      .from('messages_public_feed')
-      .select('team_relationship')
-      .not('team_relationship', 'is', null)
-      .neq('team_relationship', '')
-    const unique = [...new Set((data || []).map((r) => r.team_relationship))].sort()
-    setTeams(unique)
-  }, [])
+  }, [sort])
 
   useEffect(() => {
     fetchMessages()
   }, [fetchMessages])
-
-  useEffect(() => {
-    fetchTeams()
-  }, [fetchTeams])
 
   const handleReact = (msgId, reactionKey) => {
     setMessages((prev) =>
@@ -79,39 +59,24 @@ export default function MessageWall() {
           The Wall
         </SectionTitle>
 
-        <div className="flex flex-wrap gap-3 justify-between mb-8">
-          <div className="flex gap-2 flex-wrap">
-            {[
-              { value: 'newest', label: 'Newest first' },
-              { value: 'oldest', label: 'Oldest first' },
-              { value: 'loved', label: 'Most loved' },
-            ].map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => { setSort(opt.value); setShowing(PAGE_SIZE) }}
-                className={`font-display text-xs uppercase tracking-wider px-4 py-1.5 rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy ${
-                  sort === opt.value
-                    ? 'bg-navy text-white border-navy'
-                    : 'bg-white text-navy border-navy/30 hover:border-navy'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          {teams.length > 0 && (
-            <select
-              value={teamFilter}
-              onChange={(e) => { setTeamFilter(e.target.value); setShowing(PAGE_SIZE) }}
-              className="font-body text-sm border border-navy/20 rounded px-3 py-1.5 text-ink focus:outline-none focus:ring-2 focus:ring-navy"
+        <div className="flex flex-wrap gap-2 mb-8">
+          {[
+            { value: 'newest', label: 'Newest first' },
+            { value: 'oldest', label: 'Oldest first' },
+            { value: 'loved', label: 'Most loved' },
+          ].map((opt) => (
+            <button
+              key={opt.value}
+              onClick={() => { setSort(opt.value); setShowing(PAGE_SIZE) }}
+              className={`font-display text-xs uppercase tracking-wider px-4 py-1.5 rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy ${
+                sort === opt.value
+                  ? 'bg-navy text-white border-navy'
+                  : 'bg-white text-navy border-navy/30 hover:border-navy'
+              }`}
             >
-              <option value="all">All teams</option>
-              {teams.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-          )}
+              {opt.label}
+            </button>
+          ))}
         </div>
 
         {loading ? (

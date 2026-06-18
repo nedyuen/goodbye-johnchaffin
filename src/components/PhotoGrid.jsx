@@ -56,6 +56,7 @@ export default function PhotoGrid() {
     supabase
       .from('photos')
       .select('*')
+      .eq('is_private', false)
       .order('created_at', { ascending: false })
       .then(({ data }) => {
         setPhotos(data || [])

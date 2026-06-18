@@ -29,7 +29,7 @@ export default function MessageCard({ msg, onReact }) {
         <span className="text-2xl" aria-hidden="true">🔒</span>
         <div>
           <p className="font-body text-sm text-ink/50">
-            <span className="font-semibold text-ink/70">{msg.display_name || 'Someone'}</span>{' '}
+            <span className="font-semibold text-ink/70">{msg.display_name}</span>{' '}
             left a private message for John ❤️
           </p>
           <p className="font-body text-xs text-ink/30 mt-0.5">{relativeTime(msg.created_at)}</p>

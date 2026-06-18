@@ -11,13 +11,13 @@ export default function MessageForm({ closed }) {
     fun_question_answer: '',
     is_private: false,
   })
+  const [noWorkInfo, setNoWorkInfo] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
   const fetchQuestion = useCallback(async (exclude = []) => {
-    let query = supabase.from('questions').select('id, question_text').eq('is_active', true)
-    const { data } = await query
+    const { data } = await supabase.from('questions').select('id, question_text').eq('is_active', true)
     if (!data || data.length === 0) return
     const pool = data.filter((q) => !exclude.includes(q.id))
     const source = pool.length > 0 ? pool : data
@@ -43,8 +43,12 @@ export default function MessageForm({ closed }) {
       setError('Please enter your name.')
       return
     }
-    if (!form.message.trim() && !form.fun_question_answer.trim()) {
-      setError('Please write a message or answer the fun question (or both).')
+    if (!form.message.trim()) {
+      setError('Please write a message for John.')
+      return
+    }
+    if (!noWorkInfo) {
+      setError('Please confirm your message contains no work information.')
       return
     }
 
@@ -52,7 +56,7 @@ export default function MessageForm({ closed }) {
     const payload = {
       name: form.name.trim(),
       team_relationship: form.team_relationship.trim() || null,
-      message: form.message.trim() || null,
+      message: form.message.trim(),
       fun_question_id: form.fun_question_answer.trim() && question ? question.id : null,
       fun_question_answer: form.fun_question_answer.trim() || null,
       is_private: form.is_private,
@@ -86,6 +90,12 @@ export default function MessageForm({ closed }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <div className="bg-amber-50 border border-amber-200 rounded px-3 py-2">
+        <p className="font-body text-xs text-amber-800">
+          Please leave personal tributes only — do not include any work-related information, client names, or confidential details.
+        </p>
+      </div>
+
       <div>
         <label className="block font-body text-sm font-medium text-ink mb-1">
           Your name <span className="text-red-500">*</span>
@@ -95,7 +105,7 @@ export default function MessageForm({ closed }) {
           value={form.name}
           onChange={set('name')}
           className="w-full border border-navy/20 rounded px-3 py-2 font-body text-ink focus:outline-none focus:ring-2 focus:ring-navy"
-          placeholder="e.g. Sarah"
+          placeholder="e.g. Sarah Jones"
         />
       </div>
 
@@ -108,13 +118,13 @@ export default function MessageForm({ closed }) {
           value={form.team_relationship}
           onChange={set('team_relationship')}
           className="w-full border border-navy/20 rounded px-3 py-2 font-body text-ink focus:outline-none focus:ring-2 focus:ring-navy"
-          placeholder="e.g. Engineering, Colleague, Friend"
+          placeholder="e.g. Asia Settlements Team"
         />
       </div>
 
       <div>
         <label className="block font-body text-sm font-medium text-ink mb-1">
-          Your message <span className="text-ink/40 font-normal">(optional if you answer the question)</span>
+          Your message <span className="text-red-500">*</span>
         </label>
         <textarea
           value={form.message}
@@ -176,6 +186,18 @@ export default function MessageForm({ closed }) {
           })}
         </div>
       </div>
+
+      <label className="flex items-start gap-3 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={noWorkInfo}
+          onChange={(e) => setNoWorkInfo(e.target.checked)}
+          className="mt-0.5 accent-navy h-4 w-4 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy"
+        />
+        <span className="font-body text-sm text-ink/70">
+          My message contains no work-related information or confidential details.
+        </span>
+      </label>
 
       {error && (
         <p role="alert" className="font-body text-sm text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">

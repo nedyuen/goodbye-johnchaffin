@@ -52,41 +52,54 @@ Deno.serve(async (req: Request) => {
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   const supabase = createClient(supabaseUrl, serviceRoleKey)
 
-  const { data, error } = await supabase
-    .from('messages')
-    .select(`
-      id,
-      name,
-      team_relationship,
-      message,
-      fun_question_answer,
-      fun_question_id,
-      is_private,
-      heart_count,
-      applause_count,
-      laugh_count,
-      created_at,
-      questions ( question_text )
-    `)
-    .order('created_at', { ascending: false })
+  const [messagesResult, photosResult] = await Promise.all([
+    supabase
+      .from('messages')
+      .select(`
+        id,
+        name,
+        team_relationship,
+        message,
+        fun_question_answer,
+        fun_question_id,
+        is_private,
+        heart_count,
+        applause_count,
+        laugh_count,
+        created_at,
+        questions ( question_text )
+      `)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('photos')
+      .select('id, uploader_name, image_url, caption, is_private, created_at')
+      .order('created_at', { ascending: false }),
+  ])
 
-  if (error) {
-    console.error('DB error:', error)
+  if (messagesResult.error) {
+    console.error('DB error (messages):', messagesResult.error)
     return new Response(
       JSON.stringify({ error: 'Failed to load messages' }),
       { status: 500, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } }
     )
   }
 
-  // Flatten the joined question text for convenience
-  const messages = (data ?? []).map((m) => ({
+  if (photosResult.error) {
+    console.error('DB error (photos):', photosResult.error)
+    return new Response(
+      JSON.stringify({ error: 'Failed to load photos' }),
+      { status: 500, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } }
+    )
+  }
+
+  const messages = (messagesResult.data ?? []).map((m) => ({
     ...m,
     fun_question_text: (m.questions as { question_text: string } | null)?.question_text ?? null,
     questions: undefined,
   }))
 
   return new Response(
-    JSON.stringify({ messages }),
+    JSON.stringify({ messages, photos: photosResult.data ?? [] }),
     { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } }
   )
 })

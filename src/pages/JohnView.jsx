@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { relativeTime } from '../lib/utils'
 
@@ -56,13 +56,61 @@ function PrivateMessageCard({ msg }) {
   )
 }
 
+function Lightbox({ photo, onClose }) {
+  useEffect(() => {
+    const handler = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [onClose])
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-navy-deep/90 flex items-center justify-center p-4"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={photo.caption || 'Photo'}
+    >
+      <div className="relative max-w-3xl w-full" onClick={(e) => e.stopPropagation()}>
+        <button
+          onClick={onClose}
+          className="absolute -top-10 right-0 text-white/70 hover:text-white font-body text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-white rounded"
+        >
+          ✕ Close
+        </button>
+        <img
+          src={photo.image_url}
+          alt={photo.caption || `Photo by ${photo.uploader_name}`}
+          className="w-full rounded-lg object-contain max-h-[75vh]"
+        />
+        <div className="mt-3 text-center">
+          {photo.caption && (
+            <p className="font-body text-white text-sm">{photo.caption}</p>
+          )}
+          <div className="flex items-center justify-center gap-2 mt-1">
+            <p className="font-body text-white/50 text-xs">Shared by {photo.uploader_name}</p>
+            {photo.is_private && (
+              <span className="font-display text-xs uppercase tracking-wider text-gold bg-navy px-2 py-0.5 rounded-full">
+                🔒 Private
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function JohnView() {
   const [pin, setPin] = useState('')
   const [messages, setMessages] = useState(null)
+  const [photos, setPhotos] = useState([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [filter, setFilter] = useState('all')
   const [sort, setSort] = useState('newest')
+  const [photoFilter, setPhotoFilter] = useState('all')
+  const [lightbox, setLightbox] = useState(null)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -86,6 +134,7 @@ export default function JohnView() {
       }
       const data = await res.json()
       setMessages(data.messages || [])
+      setPhotos(data.photos || [])
     } catch {
       setError('Network error. Please try again.')
     }
@@ -103,7 +152,7 @@ export default function JohnView() {
                 John's View
               </h1>
               <p className="font-body text-ink/60 text-sm text-center mb-6">
-                Enter your PIN to see all messages, including private ones.
+                Enter your PIN to see all messages and photos, including private ones.
               </p>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <input
@@ -142,17 +191,22 @@ export default function JohnView() {
     )
   }
 
-  const filtered =
+  const filteredMessages =
     filter === 'private' ? messages.filter((m) => m.is_private) : messages
 
-  const sorted = [...filtered].sort((a, b) => {
+  const sortedMessages = [...filteredMessages].sort((a, b) => {
     if (sort === 'newest') return new Date(b.created_at) - new Date(a.created_at)
     return new Date(a.created_at) - new Date(b.created_at)
   })
 
+  const filteredPhotos =
+    photoFilter === 'private' ? photos.filter((p) => p.is_private) : photos
+
   return (
     <main className="min-h-screen bg-chalk pt-14">
       <div className="max-w-4xl mx-auto px-4 py-12">
+
+        {/* Messages section */}
         <div className="text-center mb-10">
           <h1 className="font-display font-bold text-4xl uppercase tracking-widest2 text-navy mb-2">
             All Messages
@@ -197,13 +251,74 @@ export default function JohnView() {
           </div>
         </div>
 
-        {sorted.length === 0 ? (
+        {sortedMessages.length === 0 ? (
           <p className="text-center font-body text-ink/50 py-12">No messages match this filter.</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {sorted.map((msg) => (
+            {sortedMessages.map((msg) => (
               <PrivateMessageCard key={msg.id} msg={msg} />
             ))}
+          </div>
+        )}
+
+        {/* Photos section */}
+        {photos.length > 0 && (
+          <div className="mt-16">
+            <div className="text-center mb-8">
+              <h2 className="font-display font-bold text-3xl uppercase tracking-widest2 text-navy mb-2">
+                All Photos
+              </h2>
+              <p className="font-body text-ink/60">
+                {photos.length} photo{photos.length !== 1 ? 's' : ''} total
+                {' · '}
+                {photos.filter((p) => p.is_private).length} private
+              </p>
+            </div>
+
+            <div className="flex gap-2 mb-6">
+              {['all', 'private'].map((opt) => (
+                <button
+                  key={opt}
+                  onClick={() => setPhotoFilter(opt)}
+                  className={`font-display text-xs uppercase tracking-wider px-4 py-1.5 rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy ${
+                    photoFilter === opt
+                      ? 'bg-navy text-white border-navy'
+                      : 'bg-white text-navy border-navy/30 hover:border-navy'
+                  }`}
+                >
+                  {opt === 'all' ? 'All' : '🔒 Private only'}
+                </button>
+              ))}
+            </div>
+
+            <div className="columns-2 sm:columns-3 gap-3 space-y-3">
+              {filteredPhotos.map((photo) => (
+                <button
+                  key={photo.id}
+                  onClick={() => setLightbox(photo)}
+                  className="relative block w-full rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy break-inside-avoid group"
+                  aria-label={photo.caption || `Photo by ${photo.uploader_name}`}
+                >
+                  {photo.is_private && (
+                    <span className="absolute top-2 right-2 z-10 font-display text-[10px] uppercase tracking-wider text-gold bg-navy px-2 py-0.5 rounded-full">
+                      🔒 Private
+                    </span>
+                  )}
+                  <img
+                    src={photo.image_url}
+                    alt={photo.caption || `Photo by ${photo.uploader_name}`}
+                    className="w-full object-cover group-hover:scale-[1.02] transition-transform motion-safe:transition-transform"
+                    loading="lazy"
+                  />
+                  <div className="bg-white px-3 py-2">
+                    {photo.caption && (
+                      <p className="font-body text-xs text-ink/80 line-clamp-2">{photo.caption}</p>
+                    )}
+                    <p className="font-body text-xs text-ink/40 mt-0.5">{photo.uploader_name}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -216,6 +331,8 @@ export default function JohnView() {
           </Link>
         </div>
       </div>
+
+      {lightbox && <Lightbox photo={lightbox} onClose={() => setLightbox(null)} />}
     </main>
   )
 }
